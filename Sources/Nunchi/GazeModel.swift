@@ -3,14 +3,16 @@ import AppKit
 /// Calibration samples for one sitting: screen uuid → feature rows.
 typealias Session = [String: [[Double]]]
 
-/// Nearest-centroid classifier with one centroid per screen per calibration session, each feature scaled by its
-/// pooled within-group spread (diagonal LDA). Sessions taken in different postures each keep their own reference;
-/// averaging them would give a centroid that fits neither posture.
+/// k-nearest-neighbour vote over every calibration sample, each feature scaled by its pooled spread within one
+/// screen of one session. A per-screen centroid would put the boundary halfway between the screens' centres, which
+/// with a taller upper screen lands inside it, so its bottom edge read as the lower screen; neighbours follow the
+/// edge samples instead. Sessions taken in different postures simply add samples.
 struct GazeModel {
     let sessions: [Session]
-    private var centroids: [(key: String, mean: [Double])] = []
+    private var samples: [(key: String, f: [Double])] = []
     private var scale: [Double] = []
     private(set) var accuracy = 0.0
+    private static let k = 5
 
     /// Nil unless at least one session covers two screens.
     init?(sessions: [Session]) {
@@ -19,22 +21,31 @@ struct GazeModel {
         guard let dim = groups.first?.rows.first?.count else { return nil }
         self.sessions = usable
         var sq = [Double](repeating: 0, count: dim)
-        var n = 0
         for g in groups {
             let mean = (0..<dim).map { i in g.rows.map { $0[i] }.reduce(0, +) / Double(g.rows.count) }
-            centroids.append((g.key, mean))
             for row in g.rows { for i in 0..<dim { sq[i] += (row[i] - mean[i]) * (row[i] - mean[i]) } }
-            n += g.rows.count
+            samples += g.rows.map { (g.key, $0) }
         }
-        scale = sq.map { max(($0 / Double(max(1, n - groups.count))).squareRoot(), 1e-6) }
+        scale = sq.map { max(($0 / Double(max(1, samples.count - groups.count))).squareRoot(), 1e-6) }
+        // leave-one-out, or every sample would find itself
         let keys = Set(groups.map(\.key))
-        let hits = groups.reduce(0) { acc, g in acc + g.rows.filter { classify($0, among: keys) == g.key }.count }
-        accuracy = Double(hits) / Double(n)
+        let hits = samples.indices.filter { classify(samples[$0].f, among: keys, skipping: $0) == samples[$0].key }.count
+        accuracy = Double(hits) / Double(samples.count)
     }
 
     func classify(_ f: [Double], among keys: Set<String>) -> String? {
+        classify(f, among: keys, skipping: nil)
+    }
+
+    private func classify(_ f: [Double], among keys: Set<String>, skipping skip: Int?) -> String? {
         guard f.count == scale.count else { return nil }
-        return centroids.filter { keys.contains($0.key) }.min { distance(f, $0.mean) < distance(f, $1.mean) }?.key
+        let near = samples.indices.lazy.filter { $0 != skip && keys.contains(samples[$0].key) }
+            .map { (key: samples[$0].key, d: distance(f, samples[$0].f)) }
+            .sorted { $0.d < $1.d }.prefix(Self.k)
+        let votes = Dictionary(grouping: near, by: \.key).mapValues(\.count)
+        guard let top = votes.values.max() else { return nil }
+        // a tie goes to whichever tied screen has the single nearest sample
+        return near.first { votes[$0.key] == top }?.key
     }
 
     private func distance(_ f: [Double], _ c: [Double]) -> Double {

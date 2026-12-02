@@ -6,6 +6,8 @@ final class Calibration {
     private static let points: [CGPoint] = [
         CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.08, y: 0.08), CGPoint(x: 0.5, y: 0.05), CGPoint(x: 0.92, y: 0.08),
         CGPoint(x: 0.92, y: 0.92), CGPoint(x: 0.5, y: 0.95), CGPoint(x: 0.08, y: 0.92),
+        // right at the top and bottom edges, where one screen meets the next
+        CGPoint(x: 0.3, y: 0.99), CGPoint(x: 0.7, y: 0.01),
     ]
     private let screens = NSScreen.ordered
     private var windows: [NSWindow] = []

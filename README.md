@@ -56,7 +56,7 @@ open ~/Applications/Nunchi.app
 
 1. Allow **Camera** when asked.
 2. Turn on Nunchi in **System Settings → Privacy & Security → Accessibility**. It picks this up on its own within two seconds.
-3. Open the 👁 menu bar item → **Calibrate…** and follow the red dot with your eyes (about 8 seconds per screen).
+3. Open the 👁 menu bar item → **Calibrate…** and follow the red dot with your eyes (about 10 seconds per screen).
 4. Sit differently sometimes — leaning back, standing desk? Do **Add Another Posture…** in that posture.
    Each posture is kept separately, like adding another face or fingerprint.
 
@@ -90,8 +90,8 @@ open ~/Applications/Nunchi.app
 ## How it works
 
 - **Gaze:** Vision face landmarks → six ratios (eye–nose, nose–mouth, eye–chin distances, eyelid opening, pupil height, head pitch),
-  independent of where the face sits in the frame. Calibration fits a nearest-centroid classifier with one centroid per screen per posture,
-  each feature scaled by its noise (diagonal LDA).
+  independent of where the face sits in the frame. Calibration keeps every sample, and each reading goes to the screen most of its five nearest samples belong to,
+  each feature scaled by its noise. Edge samples decide the boundary, so the bottom of the upper screen stays upper.
 - **Spaces:** macOS switches the Space of the display under the pointer, so Nunchi moves the pointer there first. `⌃←` / `⌃→` is held
   back for two fresh camera frames (~70 ms) so turning your head and pressing at the same time still lands on the right screen.
 - **Windows:** Accessibility API. Windows are scaled by the screens' size ratio; full-screen windows leave full screen for the move and go back in on release.
