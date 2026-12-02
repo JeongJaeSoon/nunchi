@@ -38,6 +38,7 @@ Nunchi가 판단한 화면 위쪽에 작은 반투명 눈 아이콘이 표시됩
 ## 설치
 
 ```bash
+brew trust --cask jeongjaesoon/tap/nunchi   # 최근 Homebrew는 신뢰한 서드파티 cask만 불러옵니다
 brew install --cask jeongjaesoon/tap/nunchi
 ```
 

@@ -38,6 +38,7 @@ A small translucent eye at the top of the screen shows where Nunchi thinks you'r
 ## Install
 
 ```bash
+brew trust --cask jeongjaesoon/tap/nunchi   # recent Homebrew only loads trusted third-party casks
 brew install --cask jeongjaesoon/tap/nunchi
 ```
 

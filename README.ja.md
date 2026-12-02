@@ -38,6 +38,7 @@ Nunchi が判定した画面の上部に、小さな半透明の目のアイコ�
 ## インストール
 
 ```bash
+brew trust --cask jeongjaesoon/tap/nunchi   # 最近の Homebrew は信頼したサードパーティ cask だけを読み込みます
 brew install --cask jeongjaesoon/tap/nunchi
 ```
 
