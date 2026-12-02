@@ -1,0 +1,25 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check that Info.plist matches the tag
+        run: test "v$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)" = "$TAG"
+      - run: sh build.sh release
+      - name: Publish the release
+        run: |
+          zip="dist/Nunchi-${TAG#v}.zip"
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes "$zip"
+          echo "sha256: $(shasum -a 256 "$zip" | cut -d' ' -f1)" >>"$GITHUB_STEP_SUMMARY"
